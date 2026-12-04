@@ -2,14 +2,32 @@
     <a class="back-link" href="{{ route('learning.index', $activity->cycle ? ['cycle' => $activity->cycle] : []) }}">Back to my learning path</a>
     <header class="page-header"><div><span class="pill">{{ str_replace('_', '-', ucfirst($activity->type)) }}{{ $activity->cycle ? ' · Cycle '.$activity->cycle : '' }}</span><h1>{{ $activity->title }}</h1><p class="muted">{{ $activity->programme->title }}</p></div></header>
     @if($activity->assessment_source === 'google_forms')
-        <section class="lesson-panel external-assessment" aria-labelledby="external-heading"><h2 id="external-heading">Google Forms assessment</h2><p>Completion verification is not connected yet.</p>
-            @if($activity->google_form_url && str_starts_with($activity->google_form_url, 'https://'))<a class="button" href="{{ $activity->google_form_url }}" target="_blank" rel="noopener noreferrer">Open Google Form <span class="sr-only">in a new tab</span></a><p class="help-text">Use your student code, {{ auth()->user()->studentReference() }}, when requested. Return here after submitting.</p>
-            @else<p class="pending-notice">Your teacher has not connected a Google Form yet.</p>@endif
-            <p class="help-text">This activity stays pending until your response is verified.</p>
+        <section class="lesson-panel external-assessment" aria-labelledby="external-heading"><h2 id="external-heading">Google Form test</h2>
+            @if($activity->google_form_url && str_starts_with($activity->google_form_url, 'https://'))
+                @if($completion)<p class="completion-note">You confirmed that you submitted this form on {{ $completion->completed_at->timezone('Asia/Manila')->format('F j, Y, g:i a') }} (Philippine time).</p>
+                @else<p>Your student code is <strong>{{ auth()->user()->studentReference() }}</strong>. Type it in the form when it asks.</p>@endif
+                @if($formEmbedUrl)<div class="embed-frame embed-form"><iframe src="{{ $formEmbedUrl }}" title="Google Form: {{ $activity->title }}" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>@endif
+                <a class="{{ $formEmbedUrl ? 'embed-fallback' : 'button' }}" href="{{ $activity->google_form_url }}" target="_blank" rel="noopener noreferrer">{{ $formEmbedUrl ? 'Form not showing? Open it in a new tab' : 'Open Google Form' }}<span class="sr-only"> in a new tab</span></a>
+                @if($completion)<a class="button" href="{{ route('learning.index', ['cycle' => $activity->cycle]) }}">Continue my learning path</a>
+                @else<form method="post" action="/learn/activities/{{ $activity->id }}/complete" class="stack">@csrf<label class="video-confirm"><input type="checkbox" name="form_submitted" value="1" required> I submitted my response in the Google Form.</label><button class="button">Confirm submission</button></form>
+                    <p class="help-text">Press Submit at the end of the form first. Your teacher sees that you confirmed it.</p>@endif
+            @else<p class="pending-notice">Your teacher has not added the Google Form yet.</p>@endif
         </section>
     @elseif($activity->type === 'video')
-        <section class="lesson-panel"><h2>Video lesson</h2>
-            @if($activity->video_url)<p>Open the video, then return here to finish this lesson.</p><a class="button" href="{{ $activity->video_url }}" target="_blank" rel="noopener noreferrer">Open video <span class="sr-only">in a new tab</span></a><form method="post" action="/learn/activities/{{ $activity->id }}/complete" class="stack">@csrf<label class="video-confirm"><input type="checkbox" name="video_acknowledged" value="1" required> I have finished this video lesson.</label><button class="button">Finish video lesson</button></form>@else<p>Your teacher has not added the video yet.</p>@endif
+        <section class="lesson-panel video-lesson"><h2>Video lesson</h2>
+            @if($activity->video_url)
+                @if($activity->content)<div class="lesson-copy">{{ $activity->content }}</div>@endif
+                @include('learning.video-frame', ['video' => $video, 'url' => $activity->video_url, 'title' => $activity->title])
+                @if($completion)<p class="completion-note">You finished this video lesson.</p><a class="button" href="{{ route('learning.index', ['cycle' => $activity->cycle]) }}">Continue my learning path</a>
+                @else
+                    {{-- Without JavaScript, or for players that cannot report the end, the student ticks the box. --}}
+                    <form method="post" action="/learn/activities/{{ $activity->id }}/complete" class="stack" data-video-finish="{{ $video && $video['tracksEnd'] ? $video['provider'] : '' }}">@csrf
+                        <p class="help-text" data-video-status role="status" aria-live="polite" hidden>Watch the video to the end to finish this lesson.</p>
+                        <label class="video-confirm" data-video-confirm><input type="checkbox" name="video_acknowledged" value="1" required> I have finished this video lesson.</label>
+                        <button class="button" data-video-finish-button>Finish video lesson</button>
+                    </form>
+                @endif
+            @else<p>Your teacher has not added the video yet.</p>@endif
         </section>
     @elseif($activity->type === 'lesson')
         @php
@@ -21,9 +39,9 @@
             <script type="application/json" data-reader-state>{!! json_encode($readerState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
             @if($activity->document_path)
                 <div class="reader-toolbar" aria-label="Document controls"><div class="page-control"><label for="reader-page">Page</label><input id="reader-page" data-page-input type="number" min="1" max="{{ $reading?->page_count ?? 500 }}" value="{{ $reading?->current_page ?? 1 }}" inputmode="numeric"><span data-page-total>of {{ $reading?->page_count ?? '…' }}</span><button class="secondary-button" type="button" data-page-go>Go</button></div><div class="zoom-control"><button class="secondary-button" type="button" data-zoom-out aria-label="Zoom out">−</button><span data-zoom-label>100%</span><button class="secondary-button" type="button" data-zoom-in aria-label="Zoom in">+</button></div><a href="/learn/activities/{{ $activity->id }}/document" target="_blank" rel="noopener noreferrer">Open original PDF<span class="sr-only"> in a new tab</span></a></div>
-                <p class="reader-loading" data-load-status role="status">Loading the document reader…</p><button class="secondary-button" type="button" data-document-retry hidden>Retry document</button><div class="pdf-pages" data-pdf-pages aria-label="Module document"></div><noscript><p>Enable JavaScript for the page reader, or <a href="/learn/activities/{{ $activity->id }}/document">open the original PDF</a>. Reading observations cannot be saved without JavaScript.</p></noscript>
+                <p class="reader-loading" data-load-status role="status">Loading the document reader…</p><button class="secondary-button" type="button" data-document-retry hidden>Retry document</button><div class="pdf-pages" data-pdf-pages aria-label="Module document"></div>@if($activity->video_url)<div class="lesson-video">@include('learning.video-frame', ['video' => $video, 'url' => $activity->video_url, 'title' => $activity->title, 'buttonClass' => 'secondary-button'])</div>@endif<noscript><p>Enable JavaScript for the page reader, or <a href="/learn/activities/{{ $activity->id }}/document">open the original PDF</a>. Reading observations cannot be saved without JavaScript.</p></noscript>
             @else
-                <article class="lesson-panel" data-native-content><div class="lesson-copy">{{ $activity->content }}</div>@if($activity->video_url && str_starts_with($activity->video_url, 'https://'))<a class="secondary-button" href="{{ $activity->video_url }}" target="_blank" rel="noopener noreferrer">Open lesson video <span class="sr-only">in a new tab</span></a>@endif</article>
+                <article class="lesson-panel" data-native-content><div class="lesson-copy">{{ $activity->content }}</div>@if($activity->video_url)@include('learning.video-frame', ['video' => $video, 'url' => $activity->video_url, 'title' => $activity->title, 'buttonClass' => 'secondary-button'])@endif</article>
                 <noscript><p>Enable JavaScript to save and resume reading observations. You can still read and complete this lesson.</p></noscript>
             @endif
             <div class="reader-save-bar"><p id="reading-save-status" data-reading-status role="status" aria-live="polite">{{ $reading?->saved_at ? 'Restoring your saved place…' : 'Your place saves as you read.' }}</p><button class="secondary-button" type="button" data-reading-save>Save reading progress</button></div>

@@ -1,0 +1,77 @@
+HOW TO RUN CHEMTRACK ON THIS COMPUTER
+=====================================
+
+START IT (one step)
+-------------------
+1. Open the folder  C:\proj\ChemTrack\.local
+2. Double-click  Start-ChemTrack-Local.cmd
+
+That's it. It starts the database and the website, then opens the
+sign-in page in your browser:
+
+    http://127.0.0.1:8000/login
+
+Keep the black window open while you use ChemTrack. Closing it stops
+the website.
+
+
+SIGN IN
+-------
+The demo accounts (teacher and students) and their passwords are in:
+
+    C:\proj\ChemTrack\.local\demo-accounts.json
+
+Open it with Notepad.
+  - Teacher: sign in with the email address, then go to  /teacher
+  - Student: sign in with the student code (for example ST1-G)
+
+Useful pages:
+    http://127.0.0.1:8000/login      Sign in
+    http://127.0.0.1:8000/teacher    Teacher workspace
+    http://127.0.0.1:8000/learn      Student learning path
+    http://127.0.0.1:8000/settings   Account settings
+
+
+STOP IT
+-------
+Close the black ChemTrack window. The database window can stay open,
+or you can close it too. Nothing is lost either way.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+"XAMPP's MySQL is running..." message
+    XAMPP's database is using the same port. Open the XAMPP Control
+    Panel, click Stop next to MySQL, then double-click
+    Start-ChemTrack-Local.cmd again.
+
+The page says "Server Error" or 500
+    The database is not running. Close all ChemTrack windows, then
+    double-click Start-ChemTrack-Local.cmd again (check the XAMPP
+    note above).
+
+"Failed to listen on 127.0.0.1:8000" or the page never loads
+    ChemTrack is already running in another window, or another
+    program is using port 8000. Close the other ChemTrack windows,
+    or restart the computer, then start it again.
+
+The page loads but has no colours or layout
+    Open a terminal in C:\proj\ChemTrack and run:
+        pnpm run build
+    Then refresh the page.
+
+The page is stuck loading, or says "Maximum execution time exceeded"
+    The first page after starting can take a few seconds. Pages
+    after that load in under a second.
+    If you see the "Maximum execution time" error, ChemTrack was
+    started some other way than Start-ChemTrack-Local.cmd, so its
+    speed settings were not used. Close every ChemTrack window and
+    start it again with Start-ChemTrack-Local.cmd.
+
+
+GOOD TO KNOW
+------------
+- This copy only runs on this computer. Other people cannot open
+  http://127.0.0.1:8000 from their own phone or computer.
+- Signup verification emails are not really sent while running
+  locally. They are written to  storage\logs\laravel.log  instead.

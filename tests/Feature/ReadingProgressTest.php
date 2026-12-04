@@ -99,15 +99,21 @@ class ReadingProgressTest extends TestCase
         $this->get('/learn?cycle=2')->assertViewHas('states', fn ($states) => $states[$next->id]['locked'] === true && $states[$lesson->id]['complete'] === true);
     }
 
-    public function test_google_form_link_cannot_use_native_attempt_or_completion_endpoints(): void
+    public function test_google_form_test_is_completed_by_the_student_confirming_submission(): void
     {
         [$student, $lesson, $next] = $this->learningPath();
-        $lesson->update(['type' => 'pre_test', 'assessment_source' => 'google_forms', 'google_form_url' => 'https://docs.google.com/forms/d/e/synthetic/viewform']);
-        $this->actingAs($student)->get('/learn/activities/'.$lesson->id)->assertOk()->assertViewHas('attempt', null);
+        $lesson->update(['type' => 'pre_test', 'assessment_source' => 'google_forms', 'google_form_url' => 'https://docs.google.com/forms/d/e/synthetic/viewform?usp=sf_link']);
+        $this->actingAs($student)->get('/learn/activities/'.$lesson->id)->assertOk()->assertViewHas('attempt', null)
+            ->assertSee('https://docs.google.com/forms/d/e/synthetic/viewform?embedded=true', false);
         $this->postJson('/learn/activities/'.$lesson->id.'/save', ['answers' => []])->assertUnprocessable();
         $this->post('/learn/activities/'.$lesson->id.'/submit', ['answers' => []])->assertUnprocessable();
-        $this->post('/learn/activities/'.$lesson->id.'/complete')->assertUnprocessable();
+        $this->post('/learn/activities/'.$lesson->id.'/complete')->assertSessionHasErrors('form_submitted');
         $this->get('/learn/activities/'.$next->id)->assertForbidden();
         $this->assertSame(0, Completion::count());
+
+        $this->post('/learn/activities/'.$lesson->id.'/complete', ['form_submitted' => 1])->assertRedirect('/learn');
+        $this->assertSame(Completion::STUDENT_CONFIRMED, Completion::sole()->confirmation);
+        $this->get('/learn/activities/'.$next->id)->assertOk();
+        $this->actingAs($lesson->programme->teacher)->get('/teacher/programmes/'.$lesson->programme_id.'/results')->assertOk()->assertSee('Complete (student-confirmed)');
     }
 }

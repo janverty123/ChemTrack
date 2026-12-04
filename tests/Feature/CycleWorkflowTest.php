@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CycleProgress;
 use App\Services\Learning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CycleWorkflowTest extends TestCase
@@ -112,6 +113,22 @@ class CycleWorkflowTest extends TestCase
         $this->post('/learn/activities/'.$video->id.'/complete', ['video_acknowledged' => 1])->assertRedirect();
         $this->post('/learn/activities/'.$video->id.'/complete', ['video_acknowledged' => 1])->assertRedirect();
         $this->assertSame(1, Completion::where('activity_id', $video->id)->count());
+    }
+
+    public function test_a_recognised_video_plays_in_the_page_and_other_links_open_in_a_new_tab(): void
+    {
+        [, $student, $programme] = $this->path();
+        $other = $programme->activities->where('cycle', 1)->where('type', 'video')->first();
+        $youtube = $programme->activities->where('cycle', 2)->where('type', 'video')->first();
+        $youtube->update(['video_url' => 'https://youtu.be/dQw4w9WgXcQ']);
+        $this->finish($student, $programme->activities->where('cycle', 1)->where('type', '!=', 'video'));
+        $this->finish($student, $programme->activities->where('cycle', 2)->whereIn('type', ['pre_test', 'lesson']));
+        $this->finish($student, [$other]);
+        DB::table('cycle_releases')->insert(['programme_id' => $programme->id, 'released_by' => $programme->teacher_id, 'released_at' => now()]);
+        $this->actingAs($student)->get('/learn/activities/'.$other->id)->assertOk()->assertDontSee('<iframe', false);
+        $this->get('/learn/activities/'.$youtube->id)->assertOk()
+            ->assertSee('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1&amp;rel=0&amp;playsinline=1"', false)
+            ->assertSee('data-video-finish="youtube"', false);
     }
 
     public function test_cycle_selection_is_remembered_and_csv_includes_missing_stage_statuses(): void

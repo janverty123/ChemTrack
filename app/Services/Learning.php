@@ -85,18 +85,26 @@ class Learning
         }, 3);
     }
 
-    public function complete(User $user, Activity $activity, bool $videoAcknowledged = false): void
+    /**
+     * Records a reading, a video lesson, or a Google Form test the student says they submitted.
+     */
+    public function complete(User $user, Activity $activity, bool $videoAcknowledged = false, bool $formSubmitted = false): void
     {
-        DB::transaction(function () use ($user, $activity, $videoAcknowledged) {
+        DB::transaction(function () use ($user, $activity, $videoAcknowledged, $formSubmitted) {
             Programme::whereKey($activity->programme_id)->lockForUpdate()->firstOrFail();
             $activity->refresh();
             $this->authorize($user, $activity);
-            abort_unless(in_array($activity->type, ['lesson', 'video']), 422);
+            $googleForm = $activity->assessment_source === 'google_forms' && in_array($activity->type, ['pre_test', 'post_test'], true);
+            abort_unless(in_array($activity->type, ['lesson', 'video']) || $googleForm, 422);
             abort_if($activity->type === 'video' && ! $activity->video_url, 422, 'Your teacher has not added the video lesson yet.');
+            abort_if($googleForm && ! $activity->google_form_url, 422, 'Your teacher has not added the Google Form yet.');
             if ($activity->type === 'video' && ! $videoAcknowledged) {
                 throw ValidationException::withMessages(['video_acknowledged' => 'Confirm that you have finished the video lesson.']);
             }
-            Completion::firstOrCreate(['user_id' => $user->id, 'activity_id' => $activity->id], ['completed_at' => now()]);
+            if ($googleForm && ! $formSubmitted) {
+                throw ValidationException::withMessages(['form_submitted' => 'Confirm that you submitted the Google Form.']);
+            }
+            Completion::firstOrCreate(['user_id' => $user->id, 'activity_id' => $activity->id], ['completed_at' => now(), 'confirmation' => $googleForm ? Completion::STUDENT_CONFIRMED : null]);
         }, 3);
     }
 }

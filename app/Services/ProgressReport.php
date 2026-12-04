@@ -41,9 +41,6 @@ class ProgressReport
                 $locked = $cycleProgress->lockReason($learner, $activity, $completedIds) !== null;
                 $isComplete = (bool) ($attempt?->submitted_at || $completion);
                 $status = $isComplete ? 'complete' : ($locked ? 'locked' : (($attempt || $reading) ? 'in progress' : 'not started'));
-                if (! $isComplete && ! $locked && $activity->assessment_source === 'google_forms') {
-                    $status = 'verification not connected';
-                }
                 $viewed = $reading && $reading->content_version === $activity->contentVersion() ? $reading->progressPercent() : null;
                 $answered = count(array_filter($attempt?->answers ?? [], fn ($answer) => $answer !== null));
                 $progress = $isComplete ? 100 : ($activity->type === 'lesson' ? ($viewed ?? 0) : min(99, (int) floor($answered / max(1, count($activity->questions ?? [])) * 100)));
@@ -53,7 +50,8 @@ class ProgressReport
                     'score' => $attempt?->submitted_at ? $attempt->score : null,
                     'started_at' => $attempt?->started_at, 'submitted_at' => $attempt?->submitted_at,
                     'completed_at' => $attempt?->submitted_at ?? $completion?->completed_at,
-                    'status' => $status, 'evidence' => $attempt?->submitted_at ? 'native assessment submission' : ($completion ? 'lesson acknowledgement' : ''),
+                    'status' => $status, 'student_confirmed' => ! $attempt?->submitted_at && $completion?->confirmation === Completion::STUDENT_CONFIRMED,
+                    'evidence' => $attempt?->submitted_at ? 'native assessment submission' : ($completion?->confirmation === Completion::STUDENT_CONFIRMED ? 'student-confirmed Google Form submission' : ($completion ? 'lesson acknowledgement' : '')),
                 ];
             }
         }

@@ -1,6 +1,7 @@
 import './learning-ui.js';
 import './workspace-navigation.js';
 import './reader.js';
+import './video-lesson.js';
 import './landing.js';
 import './auth-ui.js';
 

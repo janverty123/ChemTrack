@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Attempt;
+use App\Models\Completion;
 use App\Models\ReadingProgress;
 use App\Services\CycleProgress;
+use App\Services\GoogleFormLink;
 use App\Services\Learning;
+use App\Services\VideoEmbed;
 use Illuminate\Http\Request;
 
 class LearningController extends Controller
@@ -37,7 +40,7 @@ class LearningController extends Controller
                 $attempt = $attempts->get($activity->id);
                 $answered = count(array_filter($attempt?->answers ?? [], fn ($answer) => $answer !== null));
                 $percent = $complete ? 100 : ($activity->type === 'lesson' ? $observed : min(99, (int) floor($answered / max(1, count($activity->questions ?? [])) * 100)));
-                $detail = $complete ? 'Completed and recorded' : ($locked ? $reason : ($activity->assessment_source === 'google_forms' ? 'Teacher connection required to verify this test' : ($activity->type === 'lesson' ? ($observed ? $observed.'% viewed; completion still pending' : 'Ready to read') : ($activity->type === 'video' ? 'Watch and finish the video lesson' : ($answered ? $answered.' answers saved' : 'Ready when you are')))));
+                $detail = $complete ? 'Completed and recorded' : ($locked ? $reason : ($activity->assessment_source === 'google_forms' ? 'Fill in the Google Form, then confirm that you submitted it' : ($activity->type === 'lesson' ? ($observed ? $observed.'% viewed; completion still pending' : 'Ready to read') : ($activity->type === 'video' ? 'Watch and finish the video lesson' : ($answered ? $answered.' answers saved' : 'Ready when you are')))));
                 $states[$activity->id] = compact('complete', 'locked', 'percent', 'detail');
             }
         }
@@ -52,15 +55,24 @@ class LearningController extends Controller
         $attempt = in_array($activity->type, ['lesson', 'video']) || $activity->assessment_source === 'google_forms' ? null : $learning->attempt($request->user(), $activity);
         $reading = ReadingProgress::where('user_id', $request->user()->id)->where('activity_id', $activity->id)->first();
         $version = $activity->contentVersion();
+        $completion = Completion::where('user_id', $request->user()->id)->where('activity_id', $activity->id)->first();
 
-        return view('learning.activity', ['activity' => $activity, 'questions' => $activity->publicQuestions(), 'attempt' => $attempt, 'reading' => $reading, 'version' => $version]);
+        return view('learning.activity', [
+            'activity' => $activity, 'questions' => $activity->publicQuestions(), 'attempt' => $attempt, 'reading' => $reading, 'version' => $version, 'completion' => $completion,
+            'video' => VideoEmbed::resolve($activity->video_url), 'formEmbedUrl' => GoogleFormLink::embedUrl($activity->google_form_url),
+        ]);
     }
 
     public function complete(Request $request, Activity $activity, Learning $learning)
     {
-        $learning->complete($request->user(), $activity, $request->boolean('video_acknowledged'));
+        $learning->complete($request->user(), $activity, $request->boolean('video_acknowledged'), $request->boolean('form_submitted'));
+        $message = match (true) {
+            $activity->assessment_source === 'google_forms' => 'Google Form submission confirmed. Your next activity is ready.',
+            $activity->type === 'video' => 'Video lesson finished. Your next activity is ready.',
+            default => 'Lesson completed. Your next activity is ready.',
+        };
 
-        return redirect('/learn')->with('status', 'Lesson completed. Your next activity is ready.');
+        return redirect('/learn')->with('status', $message);
     }
 
     private function answers(Request $request): array

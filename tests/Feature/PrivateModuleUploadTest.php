@@ -27,7 +27,7 @@ class PrivateModuleUploadTest extends TestCase
         $foreign = Programme::create(['teacher_id' => $other->id, 'title' => 'Other module']);
         Storage::disk('local')->put('modules/own.pdf', "%PDF-1.4\n% own synthetic fixture");
         Storage::disk('local')->put('modules/foreign.pdf', "%PDF-1.4\n% foreign synthetic fixture");
-        $lesson = $programme->activities()->create(['title' => 'Own reading', 'type' => 'lesson', 'document_path' => 'modules/own.pdf']);
+        $lesson = $programme->activities()->create(['title' => 'Own reading', 'type' => 'lesson', 'cycle' => 1, 'document_path' => 'modules/own.pdf']);
         $foreign->activities()->create(['title' => 'Foreign reading', 'type' => 'lesson', 'document_path' => 'modules/foreign.pdf']);
         $this->actingAs($teacher);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
@@ -52,7 +52,7 @@ class PrivateModuleUploadTest extends TestCase
         $file = UploadedFile::fake()->create('sample-module.pdf', 5, 'application/pdf');
         Livewire::test(CreateProgramme::class)->fillForm([
             'title' => 'PDF module', 'published' => false,
-            'activities' => [['title' => 'Read the module', 'type' => 'lesson', 'cycle' => 1, 'document_path' => [$file]]],
+            'cycle1_lesson' => [['title' => 'Read the module', 'document_path' => [$file]]],
         ])->call('create')->assertHasNoFormErrors();
         $path = Programme::firstOrFail()->activities->first()->document_path;
         $this->assertStringStartsWith('modules/', $path);

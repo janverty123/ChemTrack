@@ -195,6 +195,17 @@
 .external-assessment { max-width: 760px; }
 .external-assessment .button { margin: 8px 0 4px; }
 .video-confirm { display: flex; align-items: center; gap: 12px; margin: 20px 0 4px; font-weight: 500; }
+.video-lesson, .external-assessment:has(.embed-form) { max-width: 960px; }
+.embed-frame {
+    position: relative; margin: 16px 0 8px; overflow: hidden;
+    border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-surface-2);
+}
+.embed-frame iframe { display: block; width: 100%; border: 0; }
+.embed-video iframe { aspect-ratio: 16 / 9; height: auto; background: #000; }
+.embed-form iframe { height: min(80vh, 1100px); min-height: 560px; }
+.embed-fallback { display: inline-block; margin: 4px 0 8px; font-size: .875rem; }
+.lesson-video { margin-top: 24px; }
+.completion-note { margin: 8px 0 12px; color: var(--c-primary); font-weight: 600; }
 .activity-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
 .assessment-intro {
