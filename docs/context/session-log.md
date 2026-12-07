@@ -375,6 +375,10 @@ Checks: full96applicationtests697assertions, frontend33, Pint/build passed. Actu
 
 The user requested the full site source in their GitHub repository for phone editing. Identified the matching empty repository, prepared the source snapshot and documented web editing and the separate requirements for running the app. Local configuration, credentials, databases and uploads stay outside the snapshot.
 
+## 10 November 2026 — Knowledge base handoff
+
+Recorded project-scoped preferences, design lessons, product rules and the source code map in the private GitHub knowledge base. Indexed the entry, saved a session summary and marked two broader lessons as proposals. Checked linked paths and verified the knowledge base update. The source revision was pinned; later changes are not covered by that snapshot.
+
 ## 12 November 2026 — Deployment-ready redesign
 
 Request: make ChemTrack ready for deployment, revise the UI completely where needed (assistant chooses colours, font and logo), make it responsive, clean up functions, and report everything changed or retained. Read the project docs and the OASAN knowledge-base ChemTrack handoff first.
@@ -390,6 +394,18 @@ Request: make each cycle's progress independent (each has its own pre-test, modu
 Cause of the sign-in failure: signing out from the teacher panel led to Filament's separate `/teacher/login`, where students can never sign in and which has its own rate limit. That page is now reachable only for the teacher two-factor step; everyone else is sent to `/login`.
 
 Work: cycle-only activity lists and rings, required cycle field, new demo data (two full cycles, coded students ST1-G and ST1-B), rewritten settings copy, `/` redirect for signed-in users, remember-me, and a Filament logout redirect. Checks: 107 tests / 754 assertions, 27 frontend checks, build passed; the browser flow (student sign-in by code, both cycles, teacher sign-out and sign-in again) passed.
+
+## 19 November 2026 — GitHub sync and local preview
+
+Retrieved the updated GitHub main (ea09f27), fast-forwarded the checkout and retained the earlier local knowledge-base notes. Restored local PHP extensions, synchronized locked runtime dependencies, rebuilt assets and applied the timestamp migration after a private backup; existing core record counts unchanged. Started database and Laravel on loopback, checked public pages, both account sign-ins, both cycle views, settings and compiled CSS (HTTP 200); frontend 27/27 passed. Full PHP suite was not run because the new dev-only dependency requires PHP 8.4.1+. Next: review the updated design and upgrade the local dev runtime when needed. No deployment or push.
+
+## 19 November 2026 — Demo account reminder
+
+Retrieved synthetic demo sign-in details from ignored local files. Login page returned HTTP 200. No passwords recorded in documentation, account resets, application changes or push. Next: review the local site.
+
+## 19 November 2026 — Student signup explanation
+
+Reviewed the current teacher invitation and registration routes, forms, account validation and local mail configuration. Explained the single-use invitation, email verification, private student profile and automatic coded enrolment. Real inbox delivery and remote hosting are pending. No application changes or new verification claims.
 
 ## 21 November 2026 — Local setup on a new computer; open signup with programme invitation codes
 
