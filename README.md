@@ -2,7 +2,9 @@
 
 ChemTrack is a chemistry remediation and progress-tracking web application for students learning at home at their own pace, with a teacher dashboard for content, assessments, progress, and research results.
 
-**Status:** deployment-ready source with a new visual identity. Not yet deployed to a host. Last context update: **23 November 2026 (Asia/Manila)**.
+**Status:** deployment-ready source with a new visual identity. Not yet deployed to a host. Last context update: **8 December 2026 (Asia/Manila)**.
+
+**Latest change (8 December):** content now locks per activity instead of per programme (D061, supersedes D010). Teachers can edit Cycle 2 or unstarted activities freely; changing an activity students have worked on shows a confirmation first and is enforced on the server. Student records are never deleted. Adding an activity to a stage students already completed also asks for confirmation. Checks: 140 tests / 941 assertions, Pint; not browser-checked; MariaDB freeze script updated but not run. Next: browser-check the modal.
 
 **Latest change (23 November):** fixed creating a programme. Programme saving no longer fails silently. Server-side activity checks (correct option must exist, Google Forms link) raised errors that matched no form field, so Filament rolled the save back with nothing on screen. The form now checks both itself (the Correct option list offers only listed options; the Forms link must be docs.google.com/forms or forms.gle), any rejected create or edit shows a "The programme was not saved" notification, and the publish check names the missing stages per cycle. Checks: 114 tests / 828 assertions, Pint; not yet browser-checked.
 

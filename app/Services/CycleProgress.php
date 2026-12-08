@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Activity;
+use App\Models\Attempt;
 use App\Models\Programme;
+use App\Models\ReadingProgress;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,12 +64,36 @@ class CycleProgress
         if (in_array($activity->id, $completed)) {
             return null;
         }
+        $reason = $this->gateReason($student, $activity, $completed);
+
+        // Content edits can add earlier requirements, but never lock a student out of work they already started.
+        return $reason !== null && $this->hasRecordedWork($student, [$activity->id]) ? null : $reason;
+    }
+
+    /**
+     * @param  array<int, int>  $activityIds
+     */
+    private function hasRecordedWork(User $student, array $activityIds): bool
+    {
+        return $activityIds !== [] && (Attempt::where('user_id', $student->id)->whereIn('activity_id', $activityIds)->exists()
+            || ReadingProgress::where('user_id', $student->id)->whereIn('activity_id', $activityIds)->exists());
+    }
+
+    private function enteredCycleTwo(User $student, Programme $programme, array $completed): bool
+    {
+        $ids = $programme->activities->where('cycle', 2)->pluck('id')->all();
+
+        return array_intersect($ids, $completed) !== [] || $this->hasRecordedWork($student, $ids);
+    }
+
+    private function gateReason(User $student, Activity $activity, array $completed): ?string
+    {
         $programme = $activity->programme;
         if ($programme->cycle_workflow && ! $activity->cycle) {
             return 'Your teacher must assign this activity to a cycle first.';
         }
         if ((int) $activity->cycle === 2) {
-            if ($this->summary($programme, 1, $completed)['done'] !== 4) {
+            if ($this->summary($programme, 1, $completed)['done'] !== 4 && ! $this->enteredCycleTwo($student, $programme, $completed)) {
                 return 'Finish Cycle 1 before starting Cycle 2.';
             }
             if (! $this->released($programme)) {

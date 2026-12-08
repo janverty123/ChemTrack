@@ -17,8 +17,8 @@ class ViewProgramme extends ViewRecord
 
     public function getSubheading(): string
     {
-        return $this->getRecord()->hasStarted()
-            ? 'Students have started. Content is read-only to preserve their learning history.'
+        return $this->getRecord()->hasStudentWork()
+            ? 'Students have started. You can still edit; changes to activities with student work ask you to confirm first, and student records are never deleted.'
             : 'Review the content, invite students or open the progress report.';
     }
 

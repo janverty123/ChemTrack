@@ -24,7 +24,7 @@ class ProgrammePolicy
 
     public function update(User $user, Programme $programme): bool
     {
-        return $this->view($user, $programme) && ! $programme->hasStarted();
+        return $this->view($user, $programme);
     }
 
     public function delete(User $user, Programme $programme): bool

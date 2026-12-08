@@ -26,7 +26,7 @@ class ProgrammesTable
                 IconColumn::make('published')->boolean()->label('Published'),
                 TextColumn::make('students_count')->counts('students')->label('Students'),
                 TextColumn::make('activities_count')->counts('activities')->label('Activities'),
-                TextColumn::make('history_status')->label('Content')->state(fn (Programme $record) => $record->hasStarted() ? 'Locked: learning started' : 'Editable'),
+                TextColumn::make('history_status')->label('Student work')->state(fn (Programme $record) => $record->hasStudentWork() ? 'Has student work' : 'No student work yet'),
             ])
             ->filters([
                 //

@@ -42,10 +42,11 @@ class Learning
         }, 3);
     }
 
-    public function save(User $user, Activity $activity, array $answers, bool $submit): Attempt
+    public function save(User $user, Activity $activity, array $answers, bool $submit, string $questionsVersion): Attempt
     {
-        return DB::transaction(function () use ($user, $activity, $answers, $submit) {
+        return DB::transaction(function () use ($user, $activity, $answers, $submit, $questionsVersion) {
             $attempt = $this->attempt($user, $activity);
+            abort_unless(hash_equals($activity->questionsVersion(), $questionsVersion), 409, 'Your teacher changed the questions. Reload this page to see the new questions. Nothing was saved or scored.');
             if ($attempt->submitted_at) {
                 abort_unless($submit, 409, 'This assessment is already submitted.');
 

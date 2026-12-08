@@ -38,14 +38,17 @@ class Programme extends Model
         return $this->hasMany(Activity::class)->orderBy('position')->orderBy('id');
     }
 
-    public function hasStarted(): bool
+    public function hasStudentWork(): bool
     {
         $ids = $this->activities()->select('id');
 
         return Attempt::whereIn('activity_id', $ids)->exists() || Completion::whereIn('activity_id', $ids)->exists() || ReadingProgress::whereIn('activity_id', $ids)->exists();
     }
 
-    public function ensureEditable(): void
+    /**
+     * Only programme deletion is blocked by student work; edits are guarded per activity.
+     */
+    public function ensureDeletable(): void
     {
         static::whereKey($this->id)->lockForUpdate()->first();
         // Current reads must see learner work committed after an earlier REPEATABLE READ snapshot.
@@ -54,13 +57,12 @@ class Programme extends Model
             || Completion::whereIn('activity_id', $ids)->lockForUpdate()->first(['id'])
             || ReadingProgress::whereIn('activity_id', $ids)->lockForUpdate()->first(['id']);
         if ($started) {
-            throw ValidationException::withMessages(['title' => 'Learners have started this programme. Preserve its history by creating a new programme for revised content.']);
+            throw ValidationException::withMessages(['title' => 'Students have work in this programme, so it cannot be deleted. Student records are never removed.']);
         }
     }
 
     protected static function booted(): void
     {
-        static::updating(fn (self $programme) => $programme->ensureEditable());
-        static::deleting(fn (self $programme) => $programme->ensureEditable());
+        static::deleting(fn (self $programme) => $programme->ensureDeletable());
     }
 }

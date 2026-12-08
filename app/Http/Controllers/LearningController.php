@@ -55,10 +55,11 @@ class LearningController extends Controller
         $attempt = in_array($activity->type, ['lesson', 'video']) || $activity->assessment_source === 'google_forms' ? null : $learning->attempt($request->user(), $activity);
         $reading = ReadingProgress::where('user_id', $request->user()->id)->where('activity_id', $activity->id)->first();
         $version = $activity->contentVersion();
+        $reading = $reading?->content_version === $version ? $reading : null;
         $completion = Completion::where('user_id', $request->user()->id)->where('activity_id', $activity->id)->first();
 
         return view('learning.activity', [
-            'activity' => $activity, 'questions' => $activity->publicQuestions(), 'attempt' => $attempt, 'reading' => $reading, 'version' => $version, 'completion' => $completion,
+            'activity' => $activity, 'questions' => $activity->publicQuestions(), 'questionsVersion' => $activity->questionsVersion(), 'attempt' => $attempt, 'reading' => $reading, 'version' => $version, 'completion' => $completion,
             'video' => VideoEmbed::resolve($activity->video_url), 'formEmbedUrl' => GoogleFormLink::embedUrl($activity->google_form_url),
         ]);
     }
@@ -77,13 +78,14 @@ class LearningController extends Controller
 
     private function answers(Request $request): array
     {
-        return $request->validate(['answers' => 'present|array|max:100', 'answers.*' => 'nullable|integer|min:0|max:4'])['answers'];
+        return $request->validate(['answers' => 'present|array|max:100', 'answers.*' => 'nullable|integer|min:0|max:4', 'questions_version' => 'required|string|size:64']);
     }
 
     public function save(Request $request, Activity $activity, Learning $learning)
     {
         $learning->authorize($request->user(), $activity);
-        $attempt = $learning->save($request->user(), $activity, $this->answers($request), false);
+        $data = $this->answers($request);
+        $attempt = $learning->save($request->user(), $activity, $data['answers'], false, $data['questions_version']);
         if ($request->expectsJson()) {
             return response()->json(['saved_at' => $attempt->saved_at->toIso8601String()]);
         }
@@ -94,7 +96,8 @@ class LearningController extends Controller
     public function submit(Request $request, Activity $activity, Learning $learning)
     {
         $learning->authorize($request->user(), $activity);
-        $learning->save($request->user(), $activity, $this->answers($request), true);
+        $data = $this->answers($request);
+        $learning->save($request->user(), $activity, $data['answers'], true, $data['questions_version']);
 
         return redirect()->route('learning.activity', $activity)->with('status', 'Assessment submitted. Your result has been recorded.');
     }

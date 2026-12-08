@@ -29,7 +29,10 @@ class ReadingProgressController extends Controller
             abort_unless($activity->type === 'lesson', 422);
             abort_unless(hash_equals($activity->contentVersion(), $data['version']), 409, 'This material changed. Reload before saving your reading location.');
             $reading = ReadingProgress::firstOrNew(['user_id' => $request->user()->id, 'activity_id' => $activity->id]);
-            abort_if($reading->exists && $reading->content_version !== $data['version'], 409, 'Saved reading belongs to a different content version.');
+            if ($reading->exists && $reading->content_version !== $data['version']) {
+                // The material was revised after this student last read it: restart their place on the same row.
+                $reading->fill(['position' => 0, 'furthest_position' => 0, 'current_page' => null, 'page_count' => null, 'viewed_pages' => []]);
+            }
             $pages = array_map('intval', $data['viewed_pages'] ?? []);
             $count = isset($data['page_count']) ? (int) $data['page_count'] : $reading->page_count;
             $page = isset($data['current_page']) ? (int) $data['current_page'] : $reading->current_page;

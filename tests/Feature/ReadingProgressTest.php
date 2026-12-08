@@ -78,11 +78,11 @@ class ReadingProgressTest extends TestCase
         $this->actingAs($student)->get('/learn/activities/'.$next->id.'/document')->assertForbidden();
     }
 
-    public function test_reading_starts_the_existing_content_freeze(): void
+    public function test_reading_marks_the_activity_as_having_student_work(): void
     {
         [$student, $lesson, , $programme] = $this->learningPath();
         $this->actingAs($student)->postJson('/learn/activities/'.$lesson->id.'/reading', ['version' => $lesson->contentVersion(), 'position' => 10])->assertOk();
-        $this->assertTrue($programme->hasStarted());
+        $this->assertTrue($programme->hasStudentWork());
         $this->expectException(ValidationException::class);
         $lesson->update(['content' => 'Cannot replace viewed material silently.']);
     }
@@ -105,8 +105,8 @@ class ReadingProgressTest extends TestCase
         $lesson->update(['type' => 'pre_test', 'assessment_source' => 'google_forms', 'google_form_url' => 'https://docs.google.com/forms/d/e/synthetic/viewform?usp=sf_link']);
         $this->actingAs($student)->get('/learn/activities/'.$lesson->id)->assertOk()->assertViewHas('attempt', null)
             ->assertSee('https://docs.google.com/forms/d/e/synthetic/viewform?embedded=true', false);
-        $this->postJson('/learn/activities/'.$lesson->id.'/save', ['answers' => []])->assertUnprocessable();
-        $this->post('/learn/activities/'.$lesson->id.'/submit', ['answers' => []])->assertUnprocessable();
+        $this->postJson('/learn/activities/'.$lesson->id.'/save', ['answers' => [], 'questions_version' => str_repeat('0', 64)])->assertUnprocessable();
+        $this->post('/learn/activities/'.$lesson->id.'/submit', ['answers' => [], 'questions_version' => str_repeat('0', 64)])->assertUnprocessable();
         $this->post('/learn/activities/'.$lesson->id.'/complete')->assertSessionHasErrors('form_submitted');
         $this->get('/learn/activities/'.$next->id)->assertForbidden();
         $this->assertSame(0, Completion::count());

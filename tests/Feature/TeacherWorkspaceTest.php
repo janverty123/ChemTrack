@@ -107,14 +107,14 @@ class TeacherWorkspaceTest extends TestCase
             ->assertSee('ST81-G')->assertDontSee('ST99-G');
     }
 
-    public function test_started_programme_can_be_viewed_but_cannot_be_edited(): void
+    public function test_started_programme_can_be_viewed_and_edited_with_confirmation(): void
     {
         [$teacher, $other, $student, , , $programme, $lesson] = $this->workspace();
         ReadingProgress::create(['user_id' => $student->id, 'activity_id' => $lesson->id, 'content_version' => $lesson->contentVersion(), 'position' => 20, 'furthest_position' => 20, 'saved_at' => now()]);
         $this->actingAs($teacher)->get('/teacher/programmes/'.$programme->id)->assertOk()
-            ->assertSee('Content is read-only')->assertSee('Enroll students')
-            ->assertDontSee('Edit content');
-        $this->get('/teacher/programmes/'.$programme->id.'/edit')->assertForbidden();
+            ->assertSee('changes to activities with student work ask you to confirm')->assertSee('Enroll students')
+            ->assertSee('Edit content');
+        $this->get('/teacher/programmes/'.$programme->id.'/edit')->assertOk();
         $this->actingAs($other)->get('/teacher/programmes/'.$programme->id)->assertNotFound();
     }
 

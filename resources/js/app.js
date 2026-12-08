@@ -28,8 +28,13 @@ if (form) {
                 const response = await fetch(form.dataset.saveUrl, {
                     method: 'POST', credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-                    body: JSON.stringify({ answers: answers() }), signal: AbortSignal.timeout(15000),
+                    body: JSON.stringify({ answers: answers(), questions_version: form.elements.questions_version.value }), signal: AbortSignal.timeout(15000),
                 });
+                if (response.status === 409) {
+                    const { message } = await response.json().catch(() => ({}));
+                    status.textContent = message || 'Your teacher changed the questions. Reload this page to see them. Nothing was saved.';
+                    return;
+                }
                 if (!response.ok) throw new Error('Save was not confirmed');
                 const result = await response.json();
                 savedRevision = current;

@@ -28,7 +28,7 @@ try {
         $writer->table('attempts')->insert(['user_id' => $student->id, 'activity_id' => $activity->id, 'answers' => '[]', 'started_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
     });
     try {
-        $programme->ensureEditable();
+        $activity->update(['title' => 'Edited without confirmation']);
     } catch (ValidationException $e) {
         $caught = true;
     }
@@ -43,5 +43,5 @@ try {
     DB::table('users')->where('id', $teacher->id)->delete();
     DB::purge('freeze_writer');
 }
-echo $caught ? 'PASS: content freeze sees newly committed learner activity despite earlier transaction snapshot.'.PHP_EOL : 'FAIL: content freeze used stale transaction snapshot.'.PHP_EOL;
+echo $caught ? 'PASS: per-activity edit guard sees newly committed learner activity despite earlier transaction snapshot.'.PHP_EOL : 'FAIL: edit guard used stale transaction snapshot.'.PHP_EOL;
 exit($caught ? 0 : 1);

@@ -43,7 +43,7 @@ class LearningTest extends TestCase
         $this->get('/learn/activities/'.$quiz->id)->assertOk()->assertDontSee('"correct"', false);
         $outsider = User::factory()->create(['role' => 'student']);
         $this->actingAs($outsider)->get('/learn/activities/'.$lesson->id)->assertNotFound();
-        $this->post('/learn/activities/'.$quiz->id.'/save', ['answers' => [1, 0]])->assertNotFound();
+        $this->post('/learn/activities/'.$quiz->id.'/save', ['answers' => [1, 0], 'questions_version' => $quiz->questionsVersion()])->assertNotFound();
     }
 
     public function test_answers_resume_and_final_score_cannot_be_overwritten(): void
@@ -52,14 +52,14 @@ class LearningTest extends TestCase
         [, $lesson, $quiz] = $this->programme($student);
         $this->actingAs($student)->post('/learn/activities/'.$lesson->id.'/complete');
         $this->get('/learn/activities/'.$quiz->id)->assertOk();
-        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [1]])->assertOk();
+        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [1], 'questions_version' => $quiz->questionsVersion()])->assertOk();
         $this->assertSame([1], Attempt::first()->answers);
         $this->get('/learn/activities/'.$quiz->id)->assertViewHas('attempt', fn ($a) => $a->answers === [1]);
-        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [1, 2]])->assertRedirect();
+        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [1, 2], 'questions_version' => $quiz->questionsVersion()])->assertRedirect();
         $this->assertSame(50, Attempt::first()->score);
-        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [0, 0]])->assertRedirect();
+        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [0, 0], 'questions_version' => $quiz->questionsVersion()])->assertRedirect();
         $this->assertSame(50, Attempt::first()->score);
-        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [0, 0]])->assertStatus(409);
+        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [0, 0], 'questions_version' => $quiz->questionsVersion()])->assertStatus(409);
         $this->assertSame(1, Attempt::count());
     }
 
@@ -68,13 +68,13 @@ class LearningTest extends TestCase
         $student = User::factory()->create(['role' => 'student']);
         [, $lesson, $quiz] = $this->programme($student);
         $this->actingAs($student)->post('/learn/activities/'.$lesson->id.'/complete');
-        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [99]])->assertUnprocessable();
-        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [1]])->assertSessionHasErrors('answers');
-        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [0, 2]])->assertRedirect();
+        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [99], 'questions_version' => $quiz->questionsVersion()])->assertUnprocessable();
+        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [1], 'questions_version' => $quiz->questionsVersion()])->assertSessionHasErrors('answers');
+        $this->post('/learn/activities/'.$quiz->id.'/submit', ['answers' => [0, 2], 'questions_version' => $quiz->questionsVersion()])->assertRedirect();
         $this->assertSame(0, Attempt::first()->score);
     }
 
-    public function test_started_programmes_cannot_be_edited_and_teacher_reports_are_scoped(): void
+    public function test_started_programmes_stay_editable_by_their_owner_and_teacher_reports_are_scoped(): void
     {
         $student = User::factory()->create(['role' => 'student']);
         [$programme, $lesson, $quiz, $teacher] = $this->programme($student);
@@ -82,7 +82,7 @@ class LearningTest extends TestCase
         $this->actingAs($other)->get('/teacher/programmes/'.$programme->id.'/edit')->assertNotFound();
         $this->get('/teacher/programmes/'.$programme->id.'/results')->assertNotFound();
         $this->actingAs($student)->post('/learn/activities/'.$lesson->id.'/complete');
-        $this->actingAs($teacher)->get('/teacher/programmes/'.$programme->id.'/edit')->assertForbidden();
+        $this->actingAs($teacher)->get('/teacher/programmes/'.$programme->id.'/edit')->assertOk();
         $this->get('/teacher/programmes/'.$programme->id.'/results')->assertOk()->assertSee($student->studentReference())->assertDontSee($student->name);
         $this->get('/teacher/programmes/'.$programme->id.'/export')->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
@@ -92,14 +92,14 @@ class LearningTest extends TestCase
         $student = User::factory()->create(['role' => 'student']);
         [$programme, $lesson, $quiz] = $this->programme($student);
         $this->actingAs($student)->post('/learn/activities/'.$lesson->id.'/complete');
-        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [['nested']]])->assertUnprocessable();
+        $this->postJson('/learn/activities/'.$quiz->id.'/save', ['answers' => [['nested']], 'questions_version' => $quiz->questionsVersion()])->assertUnprocessable();
         $other = Programme::create(['teacher_id' => $programme->teacher_id, 'title' => 'Not published', 'published' => false]);
         $activity = $other->activities()->create(['title' => 'Draft lesson', 'type' => 'lesson', 'position' => 1]);
         $other->students()->attach($student);
         $this->get('/learn/activities/'.$activity->id)->assertNotFound();
     }
 
-    public function test_activity_edits_are_rejected_after_learning_starts(): void
+    public function test_started_activity_edits_are_rejected_without_confirmation(): void
     {
         $student = User::factory()->create(['role' => 'student']);
         [, $lesson] = $this->programme($student);

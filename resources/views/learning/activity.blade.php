@@ -54,6 +54,7 @@
     @else
         <div class="assessment-intro"><p>{{ count($questions) }} questions. Select one answer for each question.</p><p id="save-status" role="status" aria-live="polite">{{ $attempt->saved_at ? 'Previously saved answers restored.' : 'Choose an answer to begin.' }}</p></div>
         <form method="post" action="/learn/activities/{{ $activity->id }}/submit" data-assessment data-save-url="/learn/activities/{{ $activity->id }}/save" data-question-count="{{ count($questions) }}">@csrf
+            <input type="hidden" name="questions_version" value="{{ $questionsVersion }}">
             @foreach($questions as $i => $question)<fieldset class="question-panel"><legend><span>Question {{ $i + 1 }}</span>{{ $question['prompt'] }}</legend>
                 @foreach($question['options'] as $j => $option)<label class="answer-option"><input type="radio" name="answers[{{ $i }}]" value="{{ $j }}" required @checked((string) old('answers.'.$i, $attempt->answers[$i] ?? '') === (string) $j)><span>{{ $option }}</span></label>@endforeach
             </fieldset>@endforeach

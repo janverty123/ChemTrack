@@ -1,6 +1,8 @@
 # Current context
 
-Updated: 23 November 2026, Asia/Manila.
+Updated: 8 December 2026, Asia/Manila.
+
+**8 December — per-activity content lock (D061, supersedes D010).** Teachers can edit a programme after students start. Only activities with student work are guarded: the edit page asks for confirmation (listing activity, cycle, students and consequences) and the model rejects unconfirmed changes. Lessons restart reading at the new version; changed questions clear only unsubmitted answers; deletion of started activities/programmes stays blocked; gating never locks worked activities. Next: browser-check the confirmation modal, run the MariaDB freeze script (not run: database was stopped), (additions to stages with completions now also need confirmation).
 
 **23 November — create programme fix and Linux setup.** Programme saving no longer fails silently. Server-side activity checks (correct option must exist, Google Forms link) raised errors that matched no form field, so Filament rolled the save back with nothing on screen. The form now checks both itself (the Correct option list offers only listed options; the Forms link must be docs.google.com/forms or forms.gle), any rejected create or edit shows a "The programme was not saved" notification, and the publish check names the missing stages per cycle. Checks: 114 tests / 828 assertions (three new regression tests in `TeacherManagementTest`, confirmed failing before the fix), Pint. Not yet checked in a real browser. The project also runs on a Debian 13 Linux computer (see session log). Next: teacher retries creating a programme in the browser; then hosting and a real mail sender.
 
